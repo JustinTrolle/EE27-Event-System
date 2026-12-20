@@ -128,6 +128,23 @@ footer{background:var(--usat-blue-dark);color:rgba(255,255,255,.75);text-align:c
 a.slogo:hover{box-shadow:0 0 0 1px var(--usat-gray-border)}
 .tab.print-tab{border-color:var(--usat-red);color:var(--usat-red)}
 .tab.print-tab:hover{background:var(--usat-red);color:#fff}
+/* ---------- Venue map (below the day buttons, above the TrainingPeaks strip) ---------- */
+.vmap{border:1px solid var(--usat-gray-border);border-left:5px solid var(--usat-red);border-radius:6px;background:#fff;margin:0 0 16px;box-shadow:0 2px 8px rgba(0,0,0,.10)}
+.vmap-bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;padding:12px 16px}
+.vmap-text{flex:1 1 260px;min-width:0}
+.vmap-text b{display:block;font-family:var(--font-heading);font-size:.9rem;color:var(--usat-blue)}
+.vmap-text span{display:block;font-size:.78rem;color:var(--usat-gray-mid);margin-top:2px;line-height:1.35}
+.vmap-btns{display:flex;flex-wrap:wrap;gap:8px}
+.vmap-btns .btn{display:inline-block;text-decoration:none;line-height:1.3}
+.vmap-body{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .35s ease,visibility .35s}
+.vmap.open .vmap-body{grid-template-rows:1fr;visibility:visible}
+.vmap-inner{overflow:hidden;min-height:0}
+.vmap-pad{border-top:1px solid var(--usat-gray-border);padding:12px}
+@media(prefers-reduced-motion:reduce){.vmap-body{transition:none}}
+.vmap-body p{font-size:.74rem;color:var(--usat-gray-mid);margin-bottom:10px}
+.vmap-pages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:12px;align-items:start}
+.vmap-pages a{display:block;border:1px solid var(--usat-gray-border);border-radius:4px;overflow:hidden}
+.vmap-pages img{display:block;width:100%;height:auto}
 /* ---------- TrainingPeaks × EE27 sponsor strip ---------- */
 .tpee-strip *{margin:0;padding:0;box-sizing:border-box}
 .tpee-strip{
@@ -305,7 +322,7 @@ a.slogo:hover{box-shadow:0 0 0 1px var(--usat-gray-border)}
   }
   .utf-strip{margin-top:22px}
 @media print{
-  .tabs,.note,.actions,.fbform,.acc-toggle,.toast,footer,header .who,.pop,.bottom-jump,.tpee-strip,.utf-strip{display:none !important}
+  .tabs,.note,.actions,.fbform,.acc-toggle,.toast,footer,header .who,.pop,.bottom-jump,.vmap,.tpee-strip,.utf-strip{display:none !important}
   header{padding:10px 16px}
   header .logo{height:40px}
   body{font-size:12px}
@@ -839,7 +856,7 @@ function render(){
   </div>`;
   let h=tabsHTML("top");
   h+=TAB==="survey"?"":`<div class="note">Tap a session title for the full summary and takeaways. “Add to my schedule” tells us what you're interested in; “Check in” records that you attended; feedback goes straight to the education team.</div>`;
-  if(TAB!=="survey")h+=TPEE_BANNER;
+  if(TAB!=="survey")h+=venueMapHTML()+TPEE_BANNER;
   h+=TAB==="survey"?surveyHTML():TAB==="my"?myHTML():dayHTML(TAB);
   if(TAB!=="survey")h+=UTF_BANNER;
   h+=`<div class="bottom-jump" style="border-top:1px solid var(--usat-gray-border);margin-top:22px;padding-top:14px">
@@ -847,6 +864,33 @@ function render(){
     ${tabsHTML("bottom")}</div>`;
   m.innerHTML=h;
   restoreForms(snap);
+}
+// ---------- venue map: open state is kept here so the 60-second refresh does not close it ----------
+const VMAP_PDF="EE27-Venue-Map-Caribe-Royale.pdf";
+let VMAP_OPEN=false;
+function venueMapHTML(){
+  return `<section class="vmap ${VMAP_OPEN?"open":""}" id="vmap" aria-label="Venue map">
+  <div class="vmap-bar">
+    <div class="vmap-text"><b>VENUE MAP</b><span>Find your session rooms at Caribe Royale, with directions from each tower and the lobby.</span></div>
+    <div class="vmap-btns">
+      <button class="btn" id="vmap-btn" aria-expanded="${VMAP_OPEN}" aria-controls="vmap-body" onclick="toggleVenueMap()">${VMAP_OPEN?"HIDE MAP":"VIEW MAP"}</button>
+      <a class="btn ghost" href="${VMAP_PDF}" download="EE27 Venue Map - Caribe Royale.pdf">DOWNLOAD PDF</a>
+    </div>
+  </div>
+  <div class="vmap-body" id="vmap-body"><div class="vmap-inner"><div class="vmap-pad">
+    <p>Tap a page to open it full size.</p>
+    <div class="vmap-pages">
+      <a href="ee27-venue-map-1.png" target="_blank" rel="noopener"><img src="ee27-venue-map-1.png" width="1469" height="1495" loading="lazy" alt="Property map: the convention center is north of the three hotel towers. EE27 sessions are in the Caribbean Ballroom and Boca rooms on its east side."></a>
+      <a href="ee27-venue-map-2.png" target="_blank" rel="noopener"><img src="ee27-venue-map-2.png" width="1469" height="1860" loading="lazy" alt="Room map of the Caribbean Ballroom, Boca rooms and foyer, with walking directions from Towers I, II and III and the lobby."></a>
+    </div>
+  </div></div></div>
+</section>`;
+}
+function toggleVenueMap(){
+  VMAP_OPEN=!VMAP_OPEN;
+  document.getElementById("vmap").classList.toggle("open",VMAP_OPEN);
+  const b=document.getElementById("vmap-btn");
+  b.textContent=VMAP_OPEN?"HIDE MAP":"VIEW MAP";b.setAttribute("aria-expanded",VMAP_OPEN);
 }
 const TPEE_BANNER=`<div class="tpee-strip">
   <div class="tpee-strip-inner">
