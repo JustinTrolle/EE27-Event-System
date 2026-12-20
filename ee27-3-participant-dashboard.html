@@ -142,6 +142,8 @@ a.slogo:hover{box-shadow:0 0 0 1px var(--usat-gray-border)}
 .vmap-pad{border-top:1px solid var(--usat-gray-border);padding:12px}
 @media(prefers-reduced-motion:reduce){.vmap-body{transition:none}}
 .vmap-body p{font-size:.74rem;color:var(--usat-gray-mid);margin-bottom:10px}
+.howto-frame{position:relative;width:100%;max-width:960px;margin:0 auto;aspect-ratio:16/9;background:#000;border-radius:4px;overflow:hidden}
+.howto-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .vmap-pages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:12px;align-items:start}
 .vmap-pages a{display:block;border:1px solid var(--usat-gray-border);border-radius:4px;overflow:hidden}
 .vmap-pages img{display:block;width:100%;height:auto}
@@ -846,6 +848,7 @@ function render(){
   const who=document.getElementById("who");
   who.innerHTML=ME?`<b>${esc(ME.name)}</b>${esc((ME.roles&&ME.roles.length)?ME.roles.join(", "):(ME.role==="coach"?"Coach":ME.role==="race_director"?"Race Director":"Attendee"))} · <a onclick="signout()">reset</a>`:"";
   const m=document.getElementById("main");
+  if(!ME||TAB==="survey")HOWTO_OPEN=false;
   if(!ME){m.innerHTML=gateHTML("");return}
   const nMine=SESSIONS.filter(s=>SEL.has(s.key)).length+ACT.size;
   const tabsHTML=(where)=>`<div class="tabs">
@@ -856,14 +859,53 @@ function render(){
   </div>`;
   let h=tabsHTML("top");
   h+=TAB==="survey"?"":`<div class="note">Tap a session title for the full summary and takeaways. “Add to my schedule” tells us what you're interested in; “Check in” records that you attended; feedback goes straight to the education team.</div>`;
-  if(TAB!=="survey")h+=venueMapHTML()+TPEE_BANNER;
+  if(TAB!=="survey")h+=howtoHTML()+venueMapHTML()+TPEE_BANNER;
   h+=TAB==="survey"?surveyHTML():TAB==="my"?myHTML():dayHTML(TAB);
   if(TAB!=="survey")h+=UTF_BANNER;
   h+=`<div class="bottom-jump" style="border-top:1px solid var(--usat-gray-border);margin-top:22px;padding-top:14px">
     <div style="font-size:.7rem;font-weight:bold;letter-spacing:.5px;color:var(--usat-gray-mid);text-transform:uppercase;margin-bottom:8px">Jump to another day</div>
     ${tabsHTML("bottom")}</div>`;
-  m.innerHTML=h;
+  setMainHTML(m,h);
   restoreForms(snap);
+}
+// ---------- how-to video ----------
+// An iframe restarts if it is removed or moved, so while the video is open a re-render
+// (60-second refresh, adding a session, changing day) swaps everything around it instead.
+const HOWTO_SRC="https://player.vimeo.com/video/1256881042?h=e5377f4275&dnt=1";
+let HOWTO_OPEN=false;
+function howtoFrame(){
+  return `<iframe src="${HOWTO_SRC}" title="How to use the Participant Dashboard (video)" allow="autoplay; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+}
+function howtoHTML(){
+  return `<section class="vmap ${HOWTO_OPEN?"open":""}" id="howto" aria-label="How to use this dashboard">
+  <div class="vmap-bar">
+    <div class="vmap-text"><b>HOW TO USE THIS DASHBOARD</b><span>A 4-minute video on building your schedule, finding rooms, checking in and giving feedback.</span></div>
+    <div class="vmap-btns">
+      <button class="btn" id="howto-btn" aria-expanded="${HOWTO_OPEN}" aria-controls="howto-body" onclick="toggleHowto()">${HOWTO_OPEN?"HIDE VIDEO":"WATCH VIDEO"}</button>
+    </div>
+  </div>
+  <div class="vmap-body" id="howto-body"><div class="vmap-inner"><div class="vmap-pad">
+    <div class="howto-frame" id="howto-frame">${HOWTO_OPEN?howtoFrame():""}</div>
+  </div></div></div>
+</section>`;
+}
+function toggleHowto(){
+  HOWTO_OPEN=!HOWTO_OPEN;
+  document.getElementById("howto").classList.toggle("open",HOWTO_OPEN);
+  // loaded only when opened (saves phone data); removed when hidden so the sound stops
+  document.getElementById("howto-frame").innerHTML=HOWTO_OPEN?howtoFrame():"";
+  const b=document.getElementById("howto-btn");
+  b.textContent=HOWTO_OPEN?"HIDE VIDEO":"WATCH VIDEO";b.setAttribute("aria-expanded",HOWTO_OPEN);
+}
+function setMainHTML(m,h){
+  const live=HOWTO_OPEN?document.getElementById("howto"):null;
+  if(!live){m.innerHTML=h;return}
+  const t=document.createElement("template");t.innerHTML=h;
+  const kids=[...t.content.childNodes],at=kids.findIndex(n=>n.id==="howto");
+  if(at<0||live.parentNode!==m){m.innerHTML=h;return}
+  [...m.childNodes].forEach(n=>{if(n!==live)n.remove()});
+  live.before(...kids.slice(0,at));
+  live.after(...kids.slice(at+1));
 }
 // ---------- venue map: open state is kept here so the 60-second refresh does not close it ----------
 const VMAP_PDF="EE27-Venue-Map-Caribe-Royale.pdf";
